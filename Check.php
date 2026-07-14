@@ -13,6 +13,22 @@ if (!$user->pass('administrator')) {
 }
 
 $actionUrl = Helper::security()->getIndex('/action/AbnormalLinks_action');
+$timeoutSeconds = 8;
+
+try {
+    $pluginOptions = Helper::options()->plugin('AbnormalLinks');
+
+    if (isset($pluginOptions->timeoutSeconds)) {
+        $timeoutSeconds = intval($pluginOptions->timeoutSeconds);
+    }
+} catch (Exception $e) {
+}
+
+if ($timeoutSeconds < 1 || $timeoutSeconds > 60) {
+    $timeoutSeconds = 8;
+}
+
+$timeoutMilliseconds = $timeoutSeconds * 1000;
 ?>
 
 <style type="text/css">
@@ -429,6 +445,7 @@ $actionUrl = Helper::security()->getIndex('/action/AbnormalLinks_action');
         .abnormal-links-detail-actions .btn,
         .abnormal-links-detail-open .btn {
             width: 100%;
+            box-sizing: border-box;
         }
 
         .abnormal-links-preview-frame {
@@ -658,8 +675,8 @@ $actionUrl = Helper::security()->getIndex('/action/AbnormalLinks_action');
     (function() {
         var config = {
             actionUrl: <?php echo json_encode($actionUrl); ?>,
-            frameTimeoutMs: 12000,
-            fetchTimeoutMs: 6000,
+            frameTimeoutMs: <?php echo intval($timeoutMilliseconds); ?>,
+            fetchTimeoutMs: <?php echo intval($timeoutMilliseconds); ?>,
             pauseMs: 250
         };
 

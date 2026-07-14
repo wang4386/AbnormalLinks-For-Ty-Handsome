@@ -43,6 +43,34 @@ class AbnormalLinks_Action extends Widget_Abstract_Contents implements Widget_In
                 $this->handleManualMark();
                 break;
 
+            case 'clear-manual':
+                $this->requireProtectedPost();
+
+                if (!isset($_POST['confirm']) || trim($_POST['confirm']) !== '1') {
+                    $this->outputJson(array(
+                        'success' => false,
+                        'message' => '缺少清空确认参数。',
+                    ), 400);
+                }
+
+                $cleared = $this->clearManualStatuses();
+
+                if ($cleared === false) {
+                    $this->outputJson(array(
+                        'success' => false,
+                        'message' => '手动标记记录清空失败，请检查插件目录写入权限。',
+                    ), 500);
+                }
+
+                $this->outputJson(array(
+                    'success' => true,
+                    'message' => $cleared > 0
+                        ? '已清空 ' . $cleared . ' 条手动标记记录。'
+                        : '当前没有需要清空的手动标记记录。',
+                    'cleared' => $cleared,
+                ));
+                break;
+
             default:
                 $this->outputJson(array(
                     'success' => false,
@@ -315,6 +343,20 @@ class AbnormalLinks_Action extends Widget_Abstract_Contents implements Widget_In
             unset($statuses[$key]);
             $this->writeManualStatuses($statuses);
         }
+    }
+
+    private function clearManualStatuses()
+    {
+        $path = $this->getManualStatusFile();
+
+        if (!is_file($path)) {
+            return 0;
+        }
+
+        $count = count($this->readManualStatuses());
+        $written = @file_put_contents($path, '{}', LOCK_EX);
+
+        return $written === 2 ? $count : false;
     }
 
     private function outputJson(array $payload, $statusCode = 200)
